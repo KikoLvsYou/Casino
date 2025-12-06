@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Jogo do Número Secreto</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #eef1f7;
+    display: flex;
+    justify-content: center;
+    padding: 40px;
+    transition: background 0.3s;
+}
+
+.caixa {
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    width: 880px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.15);
+}
+
+h1 { 
+    text-align: center; 
+    margin-bottom: 20px;
+}
+
+#inicioArea {
+    background: #f7f5ff;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.08);
+}
+
+#inicioArea h2 {
+    margin-top: 0;
+    text-align: center;
+    color: #6c3bb8;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 7px;
+    margin-bottom: 14px;
+    font-size: 16px;
+}
+
+button {
+    background: #7d3c98;
+    border: none;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: .3s;
+}
+button:hover { background: #5e2f75; }
+
+.barraSaldo {
+    background: #7d3c98;
+    color: white;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 20px;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.linha {
+    display: flex;
+    justify-content: space-between;
+    gap: 25px;
+}
+
+.notasLinha {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.nota {
+    width: 110px;
+    height: 65px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+    font-size: 20px;
+    color: white;
+    cursor: pointer;
+    transition: .2s;
+}
+.nota:hover { transform: scale(1.1); }
+
+.nota5 { background: #2ecc71; }
+.nota10 { background: #1abc9c; }
+.nota20 { background: #e84393; }
+
+.card {
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    margin-top: 25px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 25px;
+}
+table th, table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+
+.fim {
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.escondido { display: none; }
+</style>
+
+</head>
+<body>
+<div class="caixa">
+
+<h1>Jogo do Número Secreto</h1>
+
+<div id="inicioArea">
+    <h2>Começar Novo Jogo</h2>
+
+    <label>O teu nome:</label>
+    <input id="nomeJogador" placeholder="Escreve o teu nome" required>
+
+    <label>Escolhe o modo de jogo:</label>
+    <select id="modoJogo">
+        <option value="normal">Sem Dicas</option>
+        <option value="dicas">Com Dicas</option>
+    </select>
+
+    <button type="button" id="botaoIniciar">Começar</button>
+</div>
+
+<div id="areaJogo" class="escondido">
+
+    <div class="barraSaldo" id="tituloSaldo">Saldo: €0</div>
+
+    <div class="card">
+        <h3>Carregar Saldo</h3>
+        <div class="notasLinha">
+            <div class="nota nota5" data-valor="5">€5</div>
+            <div class="nota nota10" data-valor="10">€10</div>
+            <div class="nota nota20" data-valor="20">€20</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Apostas</h3>
+
+        <div class="linha">
+            <div style="flex:1">
+                <label>Valor da aposta</label>
+                <input type="number" id="valorAposta" min="1">
+            </div>
+
+            <div style="flex:1">
+                <label>Palpite (1 a 10)</label>
+                <input type="number" id="numeroJogador" min="1" max="10">
+            </div>
+        </div>
+
+        <button type="button" id="botaoApostar">Apostar</button>
+
+        <p id="pista" style="text-align:center; font-weight:bold;"></p>
+        <p id="mensagemFim" class="fim escondido"></p>
+    </div>
+
+    <div class="card">
+        <h3>Histórico de Tentativas</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Tentativa</th>
+                    <th>Palpite</th>
+                    <th>Resultado</th>
+                    <th>Saldo</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaHistorico"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<div id="chequeFinal" class="card escondido">
+    <h2>Cheque Final</h2>
+    <p id="textoCheque"></p>
+</div>
+
+</div>
+
+<script>
+let numeroSecreto
+let saldo = 0
+let tentativas = 0
+let jogoTerminado = false
+let nome = ""
+let modo = ""
+
+const nomeJogador = document.getElementById("nomeJogador")
+const modoJogo = document.getElementById("modoJogo")
+const botaoIniciar = document.getElementById("botaoIniciar")
+const areaJogo = document.getElementById("areaJogo")
+const tituloSaldo = document.getElementById("tituloSaldo")
+const valorAposta = document.getElementById("valorAposta")
+const numeroJogadorInput = document.getElementById("numeroJogador")
+const botaoApostar = document.getElementById("botaoApostar")
+const pista = document.getElementById("pista")
+const mensagemFim = document.getElementById("mensagemFim")
+const tabelaHistorico = document.getElementById("tabelaHistorico")
+const notas = document.querySelectorAll(".nota")
+const chequeFinal = document.getElementById("chequeFinal")
+const textoCheque = document.getElementById("textoCheque")
+
+botaoIniciar.onclick = () => {
+    nome = nomeJogador.value.trim()
+    modo = modoJogo.value
+    if (nome === "") return
+    numeroSecreto = Math.floor(Math.random() * 10) + 1
+    areaJogo.classList.remove("escondido")
+    document.getElementById("inicioArea").classList.add("escondido")
+}
+
+notas.forEach(nota => {
+    nota.onclick = () => {
+        saldo += Number(nota.dataset.valor)
+        tituloSaldo.innerText = `Saldo: €${saldo}`
+    }
+})
+
+botaoApostar.onclick = () => {
+    if (jogoTerminado) return
+    const aposta = Number(valorAposta.value)
+    const palpite = Number(numeroJogadorInput.value)
+    if (aposta <= 0 || aposta > saldo) return
+    if (palpite < 1 || palpite > 10) return
+
+    tentativas++
+
+    if (palpite === numeroSecreto) {
+        let ganho = aposta
+        if (modo === "dicas") ganho *= 0.9
+        saldo += ganho
+        document.body.style.background = "#72f57a"
+        jogoTerminado = true
+        mensagemFim.innerText = "Acertaste! Fim de Jogo."
+        mensagemFim.classList.remove("escondido")
+        numeroJogadorInput.disabled = true
+        valorAposta.disabled = true
+        botaoApostar.disabled = true
+        textoCheque.innerText = `Cheque emitido para ${nome} no valor de €${saldo}`
+        chequeFinal.classList.remove("escondido")
+        adicionarHistorico(palpite, "Acertou")
+        tituloSaldo.innerText = `Saldo: €${saldo}`
+        return
+    }
+
+    saldo -= aposta
+    document.body.style.background = "#ff6b6b"
+    tituloSaldo.innerText = `Saldo: €${saldo}`
+
+    if (modo === "dicas") {
+        pista.innerText = palpite < numeroSecreto ? "O número é maior" : "O número é menor"
+    }
+
+    adicionarHistorico(palpite, "Falhou")
+}
+
+function adicionarHistorico(palpite, resultado) {
+    const linha = document.createElement("tr")
+    linha.innerHTML = `
+        <td>${tentativas}</td>
+        <td>${palpite}</td>
+        <td>${resultado}</td>
+        <td>€${saldo}</td>
+    `
+    tabelaHistorico.appendChild(linha)
+}
+</script>
+
+</body>
+</html>
